@@ -75,6 +75,7 @@ const cursorDot = document.getElementById('cursorDot');
 const countEl = document.getElementById('count');
 const undoBtn = document.getElementById('undoBtn');
 const redoBtn = document.getElementById('redoBtn');
+const clearAllBtn = document.getElementById('clearAllBtn');
 const recBtn = document.getElementById('recBtn');
 const clearBtn = document.getElementById('clearBtn');
 const exportBtn = document.getElementById('exportBtn');
@@ -706,6 +707,30 @@ redoBtn.addEventListener('click', () => {
   refreshMagic();
 });
 
+let clearAllTimer = null;
+clearAllBtn.addEventListener('click', () => {
+  if (clearAllTimer) {
+    clearTimeout(clearAllTimer);
+    clearAllTimer = null;
+    clearAllBtn.classList.remove('armed');
+    clearAllBtn.textContent = 'clear all';
+    deselectStroke();
+    sketchA.clear();
+    sketchB.clear();
+    activeKey = 1;
+    applyKeyState();
+    refreshMagic();
+  } else {
+    clearAllBtn.classList.add('armed');
+    clearAllBtn.textContent = '?';
+    clearAllTimer = setTimeout(() => {
+      clearAllTimer = null;
+      clearAllBtn.classList.remove('armed');
+      clearAllBtn.textContent = 'clear all';
+    }, 2500);
+  }
+});
+
 let clearTimer = null;
 const clearIcon = clearBtn.innerHTML;
 clearBtn.addEventListener('click', () => {
@@ -755,6 +780,8 @@ function updateCount() {
   } else {
     countEl.textContent = `${sketch.count} stroke${sketch.count === 1 ? '' : 's'}`;
   }
+  // clear-all only makes sense once both frames have strokes
+  clearAllBtn.style.display = sketchA.count && sketchB.count ? 'grid' : 'none';
 }
 
 // ---------- keyframes ----------
