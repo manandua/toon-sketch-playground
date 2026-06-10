@@ -1,0 +1,241 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no" />
+  <link rel="icon" href="data:," />
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Lato:wght@700&display=swap" rel="stylesheet" />
+  <title>toon sketch playground</title>
+  <style>
+    :root {
+      --red: #D7263D; --blue: #1B6CD4; --yellow: #F5C518; --teal: #1E9E8E;
+      --ochre: #B07D2B; --ink: #1A1A1A; --magenta: #E0245E; --bg: #FAFAF7;
+    }
+    * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
+    html, body {
+      margin: 0; height: 100%; overflow: hidden; background: var(--bg);
+      font-family: ui-rounded, "SF Pro Rounded", -apple-system, "Segoe UI", system-ui, sans-serif;
+      touch-action: none; overscroll-behavior: none;
+    }
+    #gl { position: fixed; inset: 0; z-index: 0; display: block; }
+    body[data-mode="draw"] #gl { cursor: none; }
+    body[data-mode="play"] #gl, body[data-mode="magic"] #gl { cursor: grab; }
+    body[data-mode="play"] #gl:active, body[data-mode="magic"] #gl:active { cursor: grabbing; }
+    #vignette { position: fixed; inset: 0; z-index: 1; pointer-events: none;
+      background: radial-gradient(ellipse at 50% 42%, transparent 58%, rgba(26,26,26,0.05)); }
+    #preview2d { position: fixed; inset: 0; z-index: 2; pointer-events: none; }
+    #cursorDot { position: fixed; z-index: 4; pointer-events: none; display: none;
+      border-radius: 50%; transform: translate(-50%, -50%);
+      box-shadow: inset 0 0 0 1.5px rgba(255,255,255,0.5), 0 1px 4px rgba(0,0,0,0.2); }
+    /* ---------- layout: full-width bottom bar, floating corner controls ---------- */
+    #toolbar { position: fixed; bottom: 0; left: 0; right: 0; z-index: 10; background: #fff;
+      border-top: 3px solid #E0603C;
+      display: flex; align-items: center; justify-content: space-between; gap: 12px;
+      padding: 13px 20px; flex-wrap: wrap; user-select: none; }
+    .barGroup { display: flex; align-items: center; gap: 12px; flex-wrap: wrap; justify-content: center; }
+    .island { display: flex; align-items: center; gap: 8px; flex: none; }
+    #toolbar, #modeSeg, #histBar, .fillHint { text-transform: lowercase; }
+
+    .iconbtn { width: 44px; height: 44px; border-radius: 13px; border: 1.5px solid #e6e6df;
+      background: #fff; color: var(--ink); font: inherit; font-size: 18px; font-weight: 700;
+      cursor: pointer; display: grid; place-items: center; flex: none;
+      transition: transform .15s, border-color .15s, background .15s, color .15s; }
+    .iconbtn:hover { transform: translateY(-1px); border-color: #cfcfc6; }
+    .iconbtn:disabled { opacity: .45; cursor: default; }
+    .iconbtn.armed { background: var(--red); border-color: var(--red); color: #fff; }
+    .iconbtn svg { width: 21px; height: 21px; fill: none; stroke: currentColor; stroke-width: 2.2;
+      stroke-linecap: round; stroke-linejoin: round; }
+    .iconbtn svg .filled { fill: currentColor; stroke: none; }
+
+    .seg { display: flex; background: #f3f3ec; border-radius: 999px; padding: 3px; flex: none; }
+    .seg button { border: none; border-radius: 999px; padding: 8px 15px; font: inherit; font-size: 14px;
+      font-weight: 800; background: transparent; color: #8b8b82; cursor: pointer;
+      transition: background .15s, color .15s; }
+    .seg button.active { background: var(--ink); color: #fff; }
+    #keySeg button:not(.active) span { display: none; }
+
+    #modeSeg { position: fixed; top: 16px; left: 16px; z-index: 10; background: #fff;
+      padding: 4px; box-shadow: 0 6px 22px rgba(26,26,26,0.1); user-select: none; }
+    #histBar { position: fixed; top: 16px; right: 16px; z-index: 10; display: flex; gap: 8px;
+      user-select: none; }
+    #histBar .iconbtn { box-shadow: 0 6px 22px rgba(26,26,26,0.08); }
+
+    #recBtn { color: var(--red); width: auto; min-width: 44px; padding: 0 12px; }
+    #finishBtn, #editKeysBtn { background: var(--ink); border-color: var(--ink); color: #fff; }
+    #finishBtn:hover, #editKeysBtn:hover { border-color: var(--ink); }
+    .swatch.disabled { opacity: 0.18; pointer-events: none; }
+    #arrowSeg { display: none; }
+    #editKeysBtn { display: none; }
+    body[data-stage="anim"] #keySeg, body[data-stage="anim"] #swatchIsland,
+    body[data-stage="anim"] #sizes, body[data-stage="anim"] #tools,
+    body[data-stage="anim"] #fontSeg, body[data-stage="anim"] #count,
+    body[data-stage="anim"] #histBar, body[data-stage="anim"] #modeSeg,
+    body[data-stage="anim"] #finishBtn { display: none; }
+    body[data-stage="anim"] #arrowSeg { display: flex; }
+    body[data-stage="anim"] #editKeysBtn { display: grid; }
+
+    .swatch { position: relative; width: 26px; height: 26px; border-radius: 50%; border: none; padding: 0;
+      background: var(--c); cursor: pointer; flex: none; display: block;
+      box-shadow: inset 0 0 0 1px rgba(0,0,0,0.06), 0 1px 3px rgba(0,0,0,0.15);
+      transition: transform 0.15s, box-shadow 0.15s; }
+    .swatch:hover { transform: scale(1.12); }
+    .swatch.active { transform: scale(1.12);
+      box-shadow: 0 0 0 2px #fff, 0 0 0 4px var(--c), 0 2px 6px rgba(0,0,0,0.18); }
+    .swatch.custom { background: conic-gradient(#D7263D, #F5C518, #1E9E8E, #1B6CD4, #E0245E, #D7263D); }
+    .swatch.custom::after { content: ""; position: absolute; inset: 5px; border-radius: 50%;
+      background: var(--c, #fff); box-shadow: inset 0 0 0 1px rgba(0,0,0,0.08); }
+    .swatch.custom input { position: absolute; inset: 0; width: 100%; height: 100%;
+      opacity: 0; cursor: pointer; border: none; padding: 0; }
+
+    .toolbtn { width: 44px; height: 44px; border-radius: 13px; border: 1.5px solid #e6e6df; background: #fff;
+      cursor: pointer; padding: 0; display: grid; place-items: center; flex: none; color: #9a9a91;
+      transition: transform .15s, border-color .15s, color .15s, background .15s; }
+    .toolbtn svg { width: 21px; height: 21px; fill: none; stroke: currentColor; stroke-width: 2.2;
+      stroke-linecap: round; stroke-linejoin: round; }
+    .toolbtn:hover { transform: translateY(-1px); }
+    .toolbtn.active { border-color: var(--ink); border-width: 2px; color: var(--ink); }
+    .toolbtn svg .filled { fill: currentColor; stroke: none; }
+
+    .fillHint { position: fixed; z-index: 7; transform: translate(-50%, -130%);
+      background: var(--ink); color: #fff; font-size: 12px; font-weight: 700;
+      padding: 6px 11px; border-radius: 999px; pointer-events: none; white-space: nowrap;
+      animation: hintFade 1.5s ease forwards; }
+    @keyframes hintFade { 0% { opacity: 0; } 12% { opacity: 1; } 70% { opacity: 1; } 100% { opacity: 0; } }
+
+    #fontSeg { display: none; background: #f3f3ec; border-radius: 999px; padding: 3px; flex: none; }
+    body[data-tool="text"] #fontSeg { display: flex; }
+    #fontSeg button { border: none; border-radius: 999px; padding: 5px 11px; font-size: 13px; font-weight: 700;
+      background: transparent; color: #8b8b82; cursor: pointer; transition: background .15s, color .15s; }
+    #fontSeg button.active { background: var(--ink); color: #fff; }
+    #fontSeg button[data-font="lato"] { font-family: Lato, system-ui, sans-serif; }
+    #fontSeg button[data-font="rounded"] { font-family: "SF Pro Rounded", ui-rounded, -apple-system, system-ui, sans-serif; }
+
+    body[data-tool="text"][data-mode="draw"] #gl { cursor: text; }
+    body[data-tool="select"][data-mode="draw"] #gl { cursor: default; }
+    #textEntry { position: fixed; z-index: 6; display: none; background: transparent; border: none; outline: none;
+      padding: 0 2px; margin: 0; font-weight: 700; min-width: 30px;
+      border-bottom: 3px dashed rgba(26,26,26,0.22); }
+
+    .sizebtn { width: 28px; height: 28px; border-radius: 50%; border: 1.5px solid transparent; background: #fff;
+      cursor: pointer; padding: 0; display: grid; place-items: center; flex: none;
+      transition: transform .15s, border-color .15s, background .15s; }
+    .sizebtn:hover { transform: scale(1.1); }
+    .sizebtn span { display: block; border-radius: 50%; background: var(--ink); width: var(--d); height: var(--d); }
+    .sizebtn.active { border-color: var(--ink); }
+
+    #count { font-size: 11.5px; font-weight: 700; color: #a3a39a; text-align: center; flex: none; }
+
+    @keyframes recPulse { 0%, 100% { opacity: 1; } 50% { opacity: .55; } }
+    .iconbtn.rec-on { background: var(--red); border-color: var(--red); color: #fff;
+      font-size: 13px; animation: recPulse 1.6s ease-in-out infinite; }
+    body.recording #gl { cursor: none !important; }
+    body.recording #cursorDot { display: none !important; }
+  </style>
+  <script type="importmap">
+  {
+    "imports": {
+      "three": "https://cdn.jsdelivr.net/npm/three@0.169.0/build/three.module.js",
+      "three/addons/": "https://cdn.jsdelivr.net/npm/three@0.169.0/examples/jsm/"
+    }
+  }
+  </script>
+</head>
+<body data-mode="draw" data-stage="edit">
+  <div id="vignette"></div>
+  <canvas id="preview2d"></canvas>
+  <div id="cursorDot"></div>
+  <input id="textEntry" autocomplete="off" spellcheck="false" maxlength="40" />
+  <div id="modeSeg" class="seg" title="draw · move · magic — cycle with tab">
+    <button data-mode="draw" class="active">draw</button>
+    <button data-mode="play">move</button>
+    <button data-mode="magic" title="replicate your strokes into a random pattern — click again to re-roll">magic</button>
+  </div>
+  <div id="histBar">
+    <button class="iconbtn" id="undoBtn" title="undo last stroke (ctrl/cmd+z)">
+      <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M8.5 6L4 10.5 8.5 15" /><path d="M4 10.5h10a6 6 0 0 1 0 12h-3" transform="translate(0,-3.5)" /></svg>
+    </button>
+    <button class="iconbtn" id="redoBtn" title="redo (ctrl/cmd+shift+z)">
+      <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M15.5 6L20 10.5 15.5 15" /><path d="M20 10.5H10a6 6 0 0 0 0 12h3" transform="translate(0,-3.5)" /></svg>
+    </button>
+    <button class="iconbtn" id="clearBtn" title="clear all strokes (redoable)">
+      <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18" /></svg>
+    </button>
+  </div>
+  <div id="toolbar">
+    <div class="barGroup" id="barLeft">
+      <button class="iconbtn" id="exportBtn"
+        title="download sketch.glb — strokes export at rest; toon shading becomes a standard material, colors preserved">
+        <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 4v10M8 10.5l4 4 4-4" /><path d="M4.5 17.5v1.5a1.5 1.5 0 0 0 1.5 1.5h12a1.5 1.5 0 0 0 1.5-1.5v-1.5" /></svg>
+      </button>
+      <div class="seg" id="keySeg" title="frames — draw two, then press play to animate between them">
+        <button data-key="1" class="active"><span>frame </span>1</button>
+        <button data-key="2"><span>frame </span>2</button>
+      </div>
+      <span id="count">0 strokes</span>
+    </div>
+    <div class="barGroup" id="barMid">
+    <div class="island" id="swatchIsland">
+    <div id="swatches" style="display:flex; gap:7px; align-items:center;"></div>
+    <label class="swatch custom" id="customSwatch" title="custom color">
+      <input type="color" id="customColor" value="#7B4FD8" aria-label="custom color picker" />
+    </label>
+    </div>
+    <div class="island" id="sizes">
+      <button class="sizebtn" data-size="S" title="small brush" style="--d:6px"><span></span></button>
+      <button class="sizebtn active" data-size="M" title="medium brush" style="--d:10px"><span></span></button>
+      <button class="sizebtn" data-size="L" title="large brush" style="--d:15px"><span></span></button>
+    </div>
+    <div id="tools" style="display:flex; gap:8px; align-items:center;">
+      <button class="toolbtn active" data-tool="free" title="freehand">
+        <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 14c2.5-6 5.5-6 8 0s5.5 6 8 0" /></svg>
+      </button>
+      <button class="toolbtn" data-tool="rect" title="rectangle — drag to place (shift = square)">
+        <svg viewBox="0 0 24 24" aria-hidden="true"><rect x="4" y="6.5" width="16" height="11" rx="4.5" /></svg>
+      </button>
+      <button class="toolbtn" data-tool="oval" title="oval — drag to place (shift = circle)">
+        <svg viewBox="0 0 24 24" aria-hidden="true"><ellipse cx="12" cy="12" rx="8.5" ry="6" /></svg>
+      </button>
+      <button class="toolbtn" data-tool="text" title="text — click the canvas, type, press enter">
+        <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5.5 7V5.5h13V7M12 5.5v13M9.5 18.5h5" /></svg>
+      </button>
+      <button class="toolbtn" data-tool="bucket" title="paint bucket — draw a closed stroke, then click inside it to fill">
+        <svg viewBox="0 0 24 24" aria-hidden="true">
+          <path d="M11.5 3.5l7 7-7.2 7.2a2.3 2.3 0 0 1-3.2 0l-3.8-3.8a2.3 2.3 0 0 1 0-3.2l7.2-7.2z" />
+          <path d="M4.6 12h13" />
+          <circle class="filled" cx="20" cy="17.5" r="1.9" />
+        </svg>
+      </button>
+      <button class="toolbtn" data-tool="select" title="select — click a stroke, then pick a swatch to recolor it (delete removes it)">
+        <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 3.8l10.8 9.1-5 .8 2.5 5.1-2.8 1.3-2.4-5.2-3.1 3.6z" /></svg>
+      </button>
+    </div>
+    <div id="fontSeg" title="text font">
+      <button data-font="lato" class="active">lato</button>
+      <button data-font="rounded">rounded</button>
+    </div>
+    <div class="seg" id="arrowSeg" title="animation direction (arrow keys work too)">
+      <button data-dir="left">←</button>
+      <button data-dir="up">↑</button>
+      <button data-dir="down">↓</button>
+      <button data-dir="right" class="active">→</button>
+    </div>
+    </div>
+    <div class="barGroup" id="barRight">
+      <div class="island" id="transport">
+        <button class="iconbtn" id="recBtn" title="record the canvas to a video (r) — cursor hides while recording">
+          <svg viewBox="0 0 24 24" aria-hidden="true"><circle class="filled" cx="12" cy="12" r="6.5" /></svg>
+        </button>
+        <button class="iconbtn" id="finishBtn" title="play — lock both frames and animate between them">
+          <svg viewBox="0 0 24 24" aria-hidden="true"><path class="filled" d="M8.5 5.5v13l10.5-6.5z" /></svg>
+        </button>
+        <button class="iconbtn" id="editKeysBtn" title="stop and edit the frames (esc) — press r to record while animating">
+          <svg viewBox="0 0 24 24" aria-hidden="true"><rect class="filled" x="7" y="7" width="10" height="10" rx="2" /></svg>
+        </button>
+      </div>
+    </div>
+  </div>
+  <script type="module" src="./js/main.js"></script>
+</body>
+</html>
