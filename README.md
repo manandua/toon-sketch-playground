@@ -1,4 +1,12 @@
-# Toon Sketch Playground — Phase 1
+# toon sketch playground
+
+**live:** https://manandua.github.io/toon-sketch-playground/
+
+**framer:** copy `framer/ToonSketchPlayground.tsx` into a framer code file
+(assets → code → create code file), then drag the component onto your page.
+it embeds the live app and fills whatever frame you give it. property controls:
+app url, corner radius, optional orange border. deploy updates with
+`git push` — the framer embed picks them up automatically.
 
 Draw with your mouse; every stroke becomes a chunky 3D "oil pastel" tube with toon
 shading. Strokes float at slightly different depths, idle with a gentle breathing
