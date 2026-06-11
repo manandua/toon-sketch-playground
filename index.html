@@ -32,19 +32,20 @@
     /* ---------- layout: full-width bottom bar, floating corner controls ---------- */
     #toolbar { position: fixed; bottom: 0; left: 0; right: 0; z-index: 10; background: #fff;
       border-top: 3px solid #E0603C;
-      display: flex; align-items: center; justify-content: space-between; gap: 12px;
-      padding: 13px 20px; flex-wrap: wrap; user-select: none; }
-    .barGroup { display: flex; align-items: center; gap: 12px; flex-wrap: wrap; justify-content: center; }
-    .island { display: flex; align-items: center; gap: 8px; flex: none; }
+      display: flex; align-items: center; justify-content: space-between; gap: 16px;
+      padding: 15px 24px; flex-wrap: wrap; user-select: none; }
+    .barGroup { display: flex; align-items: center; gap: 14px; flex-wrap: wrap; justify-content: center; }
+    .island { display: flex; align-items: center; gap: 11px; flex: none; }
     #toolbar, #modeSeg, #histBar, .fillHint { text-transform: lowercase; }
 
-    .iconbtn { width: 44px; height: 44px; border-radius: 13px; border: 1.5px solid #e6e6df;
+    .iconbtn { width: 47px; height: 47px; border-radius: 15px; border: 1.25px solid #ddddd4;
       background: #fff; color: var(--ink); font: inherit; font-size: 18px; font-weight: 700;
       cursor: pointer; display: grid; place-items: center; flex: none;
       transition: transform .15s, border-color .15s, background .15s, color .15s; }
-    .iconbtn:hover { transform: translateY(-1px); border-color: #cfcfc6; }
+    .iconbtn:hover { transform: translateY(-1px); border-color: #b9b9af; }
     .iconbtn:disabled { opacity: .45; cursor: default; }
-    .iconbtn.armed { background: var(--red); border-color: var(--red); color: #fff; }
+    .iconbtn.armed { background: var(--red); border-color: var(--red); color: #fff;
+      width: auto; padding: 0 14px; font-size: 13px; }
     .iconbtn svg { width: 21px; height: 21px; fill: none; stroke: currentColor; stroke-width: 2.2;
       stroke-linecap: round; stroke-linejoin: round; }
     .iconbtn svg .filled { fill: currentColor; stroke: none; }
@@ -64,7 +65,7 @@
 
     #recBtn { color: var(--red); width: auto; min-width: 44px; padding: 0 12px; }
     #clearAllBtn { display: none; width: auto; padding: 0 13px; font-size: 13px; }
-    #exportBtn { width: auto; padding: 0 12px; display: flex; align-items: center; gap: 6px;
+    #exportBtn, #importBtn { width: auto; padding: 0 12px; display: flex; align-items: center; gap: 6px;
       font-size: 13px; }
     #finishBtn, #editKeysBtn { background: var(--ink); border-color: var(--ink); color: #fff; }
     #finishBtn:hover, #editKeysBtn:hover { border-color: var(--ink); }
@@ -75,30 +76,31 @@
     body[data-stage="anim"] #sizes, body[data-stage="anim"] #tools,
     body[data-stage="anim"] #fontSeg, body[data-stage="anim"] #count,
     body[data-stage="anim"] #histBar, body[data-stage="anim"] #modeSeg,
+    body[data-stage="anim"] #importBtn,
     body[data-stage="anim"] #finishBtn { display: none; }
     body[data-stage="anim"] #arrowSeg { display: flex; }
     body[data-stage="anim"] #editKeysBtn { display: grid; }
 
-    .swatch { position: relative; width: 26px; height: 26px; border-radius: 50%; border: none; padding: 0;
+    .swatch { position: relative; width: 30px; height: 30px; border-radius: 50%; border: none; padding: 0;
       background: var(--c); cursor: pointer; flex: none; display: block;
-      box-shadow: inset 0 0 0 1px rgba(0,0,0,0.06), 0 1px 3px rgba(0,0,0,0.15);
+      box-shadow: inset 0 0 0 1px rgba(0,0,0,0.06);
       transition: transform 0.15s, box-shadow 0.15s; }
-    .swatch:hover { transform: scale(1.12); }
-    .swatch.active { transform: scale(1.12);
-      box-shadow: 0 0 0 2px #fff, 0 0 0 4px var(--c), 0 2px 6px rgba(0,0,0,0.18); }
+    .swatch:hover { transform: scale(1.1); }
+    .swatch.active { transform: none;
+      box-shadow: inset 0 0 0 1px rgba(0,0,0,0.06), 0 0 0 4px #fff, 0 0 0 5.5px rgba(26,26,26,0.75); }
     .swatch.custom { background: conic-gradient(#D7263D, #F5C518, #1E9E8E, #1B6CD4, #E0245E, #D7263D); }
     .swatch.custom::after { content: ""; position: absolute; inset: 5px; border-radius: 50%;
       background: var(--c, #fff); box-shadow: inset 0 0 0 1px rgba(0,0,0,0.08); }
     .swatch.custom input { position: absolute; inset: 0; width: 100%; height: 100%;
       opacity: 0; cursor: pointer; border: none; padding: 0; }
 
-    .toolbtn { width: 44px; height: 44px; border-radius: 13px; border: 1.5px solid #e6e6df; background: #fff;
+    .toolbtn { width: 47px; height: 47px; border-radius: 15px; border: 1.25px solid #ddddd4; background: #fff;
       cursor: pointer; padding: 0; display: grid; place-items: center; flex: none; color: #9a9a91;
       transition: transform .15s, border-color .15s, color .15s, background .15s; }
-    .toolbtn svg { width: 21px; height: 21px; fill: none; stroke: currentColor; stroke-width: 2.2;
+    .toolbtn svg { width: 21px; height: 21px; fill: none; stroke: currentColor; stroke-width: 2;
       stroke-linecap: round; stroke-linejoin: round; }
-    .toolbtn:hover { transform: translateY(-1px); }
-    .toolbtn.active { border-color: var(--ink); border-width: 2px; color: var(--ink); }
+    .toolbtn:hover { transform: translateY(-1px); border-color: #b9b9af; }
+    .toolbtn.active { border-color: var(--ink); border-width: 1.5px; color: var(--ink); }
     .toolbtn svg .filled { fill: currentColor; stroke: none; }
 
     .fillHint { position: fixed; z-index: 7; transform: translate(-50%, -130%);
@@ -121,7 +123,7 @@
       padding: 0 2px; margin: 0; font-weight: 700; min-width: 30px;
       border-bottom: 3px dashed rgba(26,26,26,0.22); }
 
-    .sizebtn { width: 28px; height: 28px; border-radius: 50%; border: 1.5px solid transparent; background: #fff;
+    .sizebtn { width: 30px; height: 30px; border-radius: 50%; border: 1.5px solid transparent; background: #fff;
       cursor: pointer; padding: 0; display: grid; place-items: center; flex: none;
       transition: transform .15s, border-color .15s, background .15s; }
     .sizebtn:hover { transform: scale(1.1); }
@@ -157,10 +159,10 @@
   </div>
   <div id="histBar">
     <button class="iconbtn" id="undoBtn" title="undo last stroke (ctrl/cmd+z)">
-      <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M8.5 6L4 10.5 8.5 15" /><path d="M4 10.5h10a6 6 0 0 1 0 12h-3" transform="translate(0,-3.5)" /></svg>
+      <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4.5 9.5H14a5.5 5.5 0 0 1 0 11h-4.5" /><path d="M8.5 5.5l-4 4 4 4" /></svg>
     </button>
     <button class="iconbtn" id="redoBtn" title="redo (ctrl/cmd+shift+z)">
-      <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M15.5 6L20 10.5 15.5 15" /><path d="M20 10.5H10a6 6 0 0 0 0 12h3" transform="translate(0,-3.5)" /></svg>
+      <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M19.5 9.5H10a5.5 5.5 0 0 0 0 11h4.5" /><path d="M15.5 5.5l4 4-4 4" /></svg>
     </button>
     <button class="iconbtn" id="clearBtn" title="clear this frame's strokes (redoable)">
       <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18" /></svg>
@@ -174,6 +176,11 @@
         <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 4v10M8 10.5l4 4 4-4" /><path d="M4.5 17.5v1.5a1.5 1.5 0 0 0 1.5 1.5h12a1.5 1.5 0 0 0 1.5-1.5v-1.5" /></svg>
         <span>glb</span>
       </button>
+      <button class="iconbtn" id="importBtn" title="upload an svg — its paths become strokes">
+        <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 14V4M8 7.5l4-4 4 4" /><path d="M4.5 17.5v1.5a1.5 1.5 0 0 0 1.5 1.5h12a1.5 1.5 0 0 0 1.5-1.5v-1.5" /></svg>
+        <span>svg</span>
+      </button>
+      <input type="file" id="importInput" accept=".svg,image/svg+xml" style="display:none" />
       <div class="seg" id="keySeg" title="frames — draw two, then press play to animate between them">
         <button data-key="1" class="active"><span>frame </span>1</button>
         <button data-key="2"><span>frame </span>2</button>
@@ -182,7 +189,7 @@
     </div>
     <div class="barGroup" id="barMid">
     <div class="island" id="swatchIsland">
-    <div id="swatches" style="display:flex; gap:7px; align-items:center;"></div>
+    <div id="swatches" style="display:flex; gap:11px; align-items:center;"></div>
     <label class="swatch custom" id="customSwatch" title="custom color">
       <input type="color" id="customColor" value="#7B4FD8" aria-label="custom color picker" />
     </label>

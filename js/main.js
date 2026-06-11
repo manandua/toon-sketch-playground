@@ -6,6 +6,7 @@ import { WindField, screenToWorld } from './interaction.js';
 import { textToLoops, maskToSpecs, FONT_STACKS } from './text.js';
 import { MagicField } from './magic.js';
 import { KeyAnimator } from './anim.js';
+import { svgToStrokeSpecs } from './svgimport.js';
 
 const PALETTE = {
   red: '#D7263D', blue: '#1B6CD4', yellow: '#F5C518', teal: '#1E9E8E',
@@ -296,8 +297,59 @@ function depthFor() {
 function addStroke(pts2, opts = {}) {
   const depth = depthFor(); // one depth per stroke — the whole stroke is coplanar
   const pts3 = pts2.map((p) => screenToWorld(p.x, p.y, depth, camera));
-  sketch.add(new Stroke(pts3, currentColor, brushRadius, opts));
+  sketch.add(new Stroke(pts3, opts.color ?? currentColor, opts.radius ?? brushRadius, opts));
   updateCount();
+}
+
+// ---------- svg import (paths become strokes) ----------
+
+const importBtn = document.getElementById('importBtn');
+const importInput = document.getElementById('importInput');
+importBtn.addEventListener('click', () => importInput.click());
+importInput.addEventListener('change', () => {
+  const f = importInput.files && importInput.files[0];
+  importInput.value = '';
+  if (f) f.text().then(importSvgText).catch(() => {});
+});
+
+function importSvgText(text) {
+  if (stage !== 'edit') return;
+  if (mode !== 'draw') setMode('draw');
+  let { specs, truncated } = svgToStrokeSpecs(text);
+  if (!specs.length) {
+    showFillHint(innerWidth / 2, innerHeight * 0.45, 'no paths found in that svg');
+    return;
+  }
+  if (activeKey === 2) { // frame 2 keeps its stroke budget
+    const left = Math.max(0, sketchA.count - sketchB.count);
+    if (!left) {
+      showFillHint(innerWidth / 2, innerHeight * 0.45, 'out of strokes on frame 2');
+      return;
+    }
+    if (specs.length > left) { specs = specs.slice(0, left); truncated = true; }
+  }
+  // fit the artwork into the middle ~60% of the view
+  let minX = 1e9, minY = 1e9, maxX = -1e9, maxY = -1e9;
+  for (const s of specs) {
+    for (const p of s.points) {
+      if (p.x < minX) minX = p.x;
+      if (p.x > maxX) maxX = p.x;
+      if (p.y < minY) minY = p.y;
+      if (p.y > maxY) maxY = p.y;
+    }
+  }
+  const bw = Math.max(1e-6, maxX - minX), bh = Math.max(1e-6, maxY - minY);
+  const scale = Math.min((innerWidth * 0.6) / bw, (innerHeight * 0.6) / bh);
+  const ox = innerWidth / 2 - (minX + bw / 2) * scale;
+  const oy = innerHeight / 2 - (minY + bh / 2) * scale;
+  for (const s of specs) {
+    const pts2 = s.points.map((p) => ({ x: p.x * scale + ox, y: p.y * scale + oy }));
+    const radius = s.widthSvg
+      ? THREE.MathUtils.clamp((s.widthSvg * scale) / 2 / pxPerUnit(), 0.045, 0.3)
+      : brushRadius;
+    addStroke(resample(pts2, 5), { closed: s.closed, color: s.color ?? currentColor, radius });
+  }
+  if (truncated) showFillHint(innerWidth / 2, innerHeight * 0.4, 'imported a simplified version');
 }
 
 function commitStroke(raw) {
@@ -722,7 +774,7 @@ clearAllBtn.addEventListener('click', () => {
     refreshMagic();
   } else {
     clearAllBtn.classList.add('armed');
-    clearAllBtn.textContent = '?';
+    clearAllBtn.textContent = 'sure?';
     clearAllTimer = setTimeout(() => {
       clearAllTimer = null;
       clearAllBtn.classList.remove('armed');
@@ -745,7 +797,7 @@ clearBtn.addEventListener('click', () => {
     refreshMagic();
   } else {
     clearBtn.classList.add('armed');
-    clearBtn.textContent = '?';
+    clearBtn.textContent = 'sure?';
     clearTimer = setTimeout(() => {
       clearTimer = null;
       clearBtn.classList.remove('armed');
@@ -1074,7 +1126,7 @@ updateCount();
 window.__app = {
   setMode, commitStroke, commitShape, commitText, bucketFill, toggleRecording, camera, renderer,
   pickStroke, selectStroke, deselectStroke, magic, rollMagic,
-  sketchA, sketchB, animator, switchKey, finishKeys, unlockKeys, setAnimDirection,
+  sketchA, sketchB, animator, switchKey, finishKeys, unlockKeys, setAnimDirection, importSvgText,
   setTool: (t) => { currentTool = t; document.body.dataset.tool = t; },
   setFont: (f) => { currentFont = f; },
   get sketch() { return sketch; },
